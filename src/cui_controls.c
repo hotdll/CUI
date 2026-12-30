@@ -622,7 +622,7 @@ static bool cui__segments(cui_ctx *ui, const char *id_str, const char *const *it
             bool lab = items && items[k] && cui__display_len(items[k]) > 0;
             bool ic = icons && icons[k];
             bool has_b = badges && badges[k] && badges[k][0] != '\0';
-            bool has_x = closable && closable[k] && closed;
+            bool has_x = closable && closable[k] && closed && !(ic && !lab && !has_b);   /* icon-only tabs carry no close button (a square tab has no room for one) */
             float iw = ic ? ceilf(cui__text_width(ui, CUI_FONT_ICONS, icon_sz, icons[k], -1, false) * 4) / 4 : 0;
             float lw = lab ? ceilf(cui__text_width(ui, CUI_FONT_MEDIUM, lfs, items[k], cui__display_len(items[k]), false) * 4) / 4 : 0;
             float bw = has_b ? CUI_MAX(bh, ceilf(cui__text_width(ui, CUI_FONT_MEDIUM, bfs, badges[k], -1, true) * 4) / 4 + 2 * bpad) : 0;
@@ -716,7 +716,7 @@ static bool cui__segments(cui_ctx *ui, const char *id_str, const char *const *it
             ui->nodes[bt].line_height = 1.0f;
             cui__close(ui);
         }
-        if (closable && closable[k] && closed) {
+        if (closable && closable[k] && closed && !icon_only) {
             /* the close button lives inside the tab: a child node after the label and
              * badge, with its own interact. The pointer over it takes `hot`, so the
              * tab item itself does not treat the press as a selection */
@@ -729,6 +729,7 @@ static bool cui__segments(cui_ctx *ui, const char *id_str, const char *const *it
             cui_node *xnode = &ui->nodes[xn];
             xnode->dir = CUI_ROW; xnode->align = CUI_ALIGN_CENTER; xnode->justify = CUI_JUSTIFY_CENTER;
             xnode->h = CUI_PX(xh); xnode->w = CUI_PX(xh);
+            xnode->flags |= CUI_NF_KEEP_W;   /* a squeezed tab truncates its label, never its close button */
             xnode->radius = CUI_CORNERS(CUI_MIN(ui->theme.radius_control, xh * 0.5f));
             xnode->bg = cui_alpha(CUI_C(ui, FOREGROUND), 0.12f * st->close_hover[k]);
             cui__mark_interactive(ui, xn, 0);
